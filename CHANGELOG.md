@@ -13,6 +13,7 @@ See [keep a changelog](https://keepachangelog.com/en/1.0.0/) for information abo
 
 - Changed AddBookingToCacheHandler to throw a plain exception, so failed messages obey max_retries.
 - Updated Symfony to 6.4.51 and Twig to 3.31.1 to fix security advisories.
+- Updated ergebnis/composer-normalize to remove the abandoned package localheinz/diff.
 
 ## [1.5.7] - 2026-11-17
 
