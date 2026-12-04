@@ -10,6 +10,7 @@ See [keep a changelog](https://keepachangelog.com/en/1.0.0/) for information abo
 ## [Unreleased]
 
 - Updated composer dependencies.
+- Changed AddBookingToCacheHandler to throw a plain exception, so failed messages obey max_retries.
 
 ## [1.5.6] - 2026-10-26
 

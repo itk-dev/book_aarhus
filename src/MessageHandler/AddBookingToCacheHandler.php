@@ -9,7 +9,6 @@ use App\Message\AddBookingToCacheMessage;
 use App\Repository\ResourceRepository;
 use App\Service\MetricsHelper;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
-use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
 
 /**
  * @see https://github.com/itk-dev/os2forms_selvbetjening/blob/develop/web/modules/custom/os2forms_rest_api/README.md
@@ -59,9 +58,10 @@ class AddBookingToCacheHandler
             ]);
         } else {
             $this->metricsHelper->incMethodTotal(__METHOD__, MetricsHelper::EXCEPTION);
-            $this->metricsHelper->incExceptionTotal(RecoverableMessageHandlingException::class);
+            $this->metricsHelper->incExceptionTotal(\Exception::class);
 
-            throw new RecoverableMessageHandlingException(sprintf('Booking id could not be retrieved for booking with iCalUID: %s', $message->getICalUID()));
+            // Do not throw RecoverableMessageHandlingException. Messenger retries it without a limit and ignores max_retries.
+            throw new \Exception(sprintf('Booking id could not be retrieved for booking with iCalUID: %s', $message->getICalUID()));
         }
 
         $this->metricsHelper->incMethodTotal(__METHOD__, MetricsHelper::COMPLETE);
