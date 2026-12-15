@@ -12,6 +12,7 @@ use App\Repository\ResourceRepository;
 use App\Security\Voter\BookingVoter;
 use App\Service\MetricsHelper;
 use App\Tests\AbstractBaseApiTestCase;
+use Symfony\Component\Messenger\Exception\RecoverableExceptionInterface;
 
 class AddBookingToCacheHandlerTest extends AbstractBaseApiTestCase
 {
@@ -70,5 +71,37 @@ class AddBookingToCacheHandlerTest extends AbstractBaseApiTestCase
         );
 
         $handler->__invoke($message);
+    }
+
+    public function testHandlerThrowsNonRecoverableExceptionWhenBookingIdIsMissing(): void
+    {
+        $bookingServiceMock = $this->createMock(BookingServiceInterface::class);
+        $bookingServiceMock->expects($this->once())->method('getBookingIdFromICalUid')->willReturn(null);
+
+        $userBookingCacheServiceMock = $this->createMock(UserBookingCacheServiceInterface::class);
+        $userBookingCacheServiceMock->expects($this->never())->method('addCacheEntryFromArray');
+
+        $resourceRepositoryMock = $this->getMockBuilder(ResourceRepository::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['findOneBy'])
+            ->getMock();
+
+        $handler = new AddBookingToCacheHandler(
+            $bookingServiceMock,
+            $userBookingCacheServiceMock,
+            $resourceRepositoryMock,
+            $this->createMock(MetricsHelper::class),
+        );
+
+        $message = new AddBookingToCacheMessage(new Booking(), '12345');
+
+        try {
+            $handler->__invoke($message);
+            $this->fail('Expected an exception.');
+        } catch (\Exception $exception) {
+            $this->assertSame('Booking id could not be retrieved for booking with iCalUID: 12345', $exception->getMessage());
+            // Messenger retries a RecoverableExceptionInterface without a limit.
+            $this->assertNotInstanceOf(RecoverableExceptionInterface::class, $exception);
+        }
     }
 }
